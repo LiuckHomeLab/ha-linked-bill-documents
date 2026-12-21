@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Linked Bill Documents",
+        "description": "Download bill PDFs linked from email and deliver them to Billy by IMAP.",
+        "data": {
+          "name": "Name",
+          "host": "IMAP server",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password / app password",
+          "ssl": "Use SSL",
+          "source_folder": "Source folder",
+          "target_folder": "Delivery folder for Billy",
+          "sender_contains": "Sender contains",
+          "subject_contains": "Subject contains",
+          "allowed_hosts": "Allowed HTTPS hosts (comma separated)",
+          "link_text_contains": "Preferred link contains (optional)",
+          "poll_minutes": "Check every (minutes)",
+          "max_mb": "Maximum PDF size (MB)"
+        },
+        "data_description": {
+          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too.",
+          "target_folder": "Folder watched by Billy's IMAP source. The PDF is delivered there as a new email attachment.",
+          "source_folder": "Folder containing the original bill email."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect, log in, or open the selected folders."
+    },
+    "abort": {
+      "already_configured": "This mailbox rule is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Linked Bill Documents",
+        "data": {
+          "name": "Name",
+          "host": "IMAP server",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password / app password",
+          "ssl": "Use SSL",
+          "source_folder": "Source folder",
+          "target_folder": "Delivery folder for Billy",
+          "sender_contains": "Sender contains",
+          "subject_contains": "Subject contains",
+          "allowed_hosts": "Allowed HTTPS hosts (comma separated)",
+          "link_text_contains": "Preferred link contains (optional)",
+          "poll_minutes": "Check every (minutes)",
+          "max_mb": "Maximum PDF size (MB)"
+        },
+        "data_description": {
+          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too.",
+          "target_folder": "Folder watched by Billy's IMAP source. The PDF is delivered there as a new email attachment.",
+          "source_folder": "Folder containing the original bill email."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect, log in, or open the selected folders."
+    }
+  }
+}

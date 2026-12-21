@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Documenti bollette collegati",
+        "description": "Scarica i PDF bolletta collegati nelle email e consegnali a Billy via IMAP.",
+        "data": {
+          "name": "Nome",
+          "host": "Server IMAP",
+          "port": "Porta",
+          "username": "Utente",
+          "password": "Password / password app",
+          "ssl": "Usa SSL",
+          "source_folder": "Cartella sorgente",
+          "target_folder": "Cartella consegna per Billy",
+          "sender_contains": "Mittente contiene",
+          "subject_contains": "Oggetto contiene",
+          "allowed_hosts": "Host HTTPS consentiti (separati da virgola)",
+          "link_text_contains": "Link preferito contiene (facoltativo)",
+          "poll_minutes": "Controllo ogni (minuti)",
+          "max_mb": "Dimensione massima PDF (MB)"
+        },
+        "data_description": {
+          "allowed_hosts": "Vengono scaricati solo questi host e i loro sottodomini. Anche i redirect sono controllati.",
+          "target_folder": "Cartella letta dalla sorgente IMAP di Billy. Il PDF viene consegnato lì come allegato di una nuova email.",
+          "source_folder": "Cartella che contiene l'email originale della bolletta."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connessione, accesso o apertura cartelle non riuscite."
+    },
+    "abort": {
+      "already_configured": "Questa regola mailbox è già configurata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Documenti bollette collegati",
+        "data": {
+          "name": "Nome",
+          "host": "Server IMAP",
+          "port": "Porta",
+          "username": "Utente",
+          "password": "Password / password app",
+          "ssl": "Usa SSL",
+          "source_folder": "Cartella sorgente",
+          "target_folder": "Cartella consegna per Billy",
+          "sender_contains": "Mittente contiene",
+          "subject_contains": "Oggetto contiene",
+          "allowed_hosts": "Host HTTPS consentiti (separati da virgola)",
+          "link_text_contains": "Link preferito contiene (facoltativo)",
+          "poll_minutes": "Controllo ogni (minuti)",
+          "max_mb": "Dimensione massima PDF (MB)"
+        },
+        "data_description": {
+          "allowed_hosts": "Vengono scaricati solo questi host e i loro sottodomini. Anche i redirect sono controllati.",
+          "target_folder": "Cartella letta dalla sorgente IMAP di Billy. Il PDF viene consegnato lì come allegato di una nuova email.",
+          "source_folder": "Cartella che contiene l'email originale della bolletta."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connessione, accesso o apertura cartelle non riuscite."
+    }
+  }
+}

@@ -1,0 +1,3 @@
+scan_now:
+  name: Scan now
+  description: Check configured mailboxes for linked bill documents now.
