@@ -16,7 +16,7 @@ Billy. Billy itself is not modified, and no mailbox password is entered twice.
    native `imap.fetch` action (HTML part included when needed).
 3. It extracts links, upgrades allowlisted HTTP tracking links to HTTPS, and downloads only configured hosts/subdomains,
    including redirect checks. If the link opens an HTML page, it follows its
-   PDF/download link. Koine interactive-bill pages (Duferco) are resolved through their public-access/document/media API; allowlist the Koine backend host shown below.
+   PDF/download link. Koine interactive-bill pages (Duferco) are resolved through their public-access/document/media API. When the bill page host is allowlisted, the fixed Koine backend is trusted for that resolver even in older configurations that do not list it yet.
 4. It validates PDF signature/EOF and size, deduplicates by subject + link,
    and appends a copy with the PDF attached to Billy's delivery folder,
    reusing the credentials of the selected native IMAP account (the native
@@ -50,7 +50,7 @@ Linked Bill Documents entry:
 - Delivery folder: the folder Billy watches (e.g. `HomeAssistant`)
 - Sender contains: `noreply@dufercoenergia.com`
 - Subject contains: `Fattura Nr.`
-- Allowed hosts: `dufercoenergia.com, mailing-lists.it, backendebp.koinesolutions.it`
+- Allowed hosts: `dufercoenergia.com, mailing-lists.it` (the fixed Koine backend is added automatically for interactive-bill resolution)
 
 Keep Billy's existing Duferco parser mapped to the gas bill type. Test the
 first delivery in Billy's review queue before enabling automatic import.

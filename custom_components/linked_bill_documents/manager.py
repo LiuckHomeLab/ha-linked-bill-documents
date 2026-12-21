@@ -39,8 +39,11 @@ from .logic import (
     find_pdf_link,
     host_allowed,
     is_pdf,
+    KOINE_BACKEND,
+    KOINE_BACKEND_HOST,
     link_key,
     koine_api_urls,
+    parse_json_object,
     matches_filters,
     normalize_url,
     parse_hosts,
@@ -60,6 +63,7 @@ class LinkedBillManager:
         self.status = "waiting"
         self.last_delivery: datetime | None = None
         self.last_subject: str | None = None
+        self.last_error: str | None = None
         self.delivered = 0
         self.errors = 0
         self._lock = asyncio.Lock()
@@ -190,6 +194,10 @@ class LinkedBillManager:
         if needle:
             links = [u for u in links if needle in u.lower()] or links
         if not links:
+            self._record_error(
+                "no allowlisted bill link found "
+                f"(allowed hosts: {', '.join(allowed) or 'none configured'})"
+            )
             return False
         async with self._lock:
             max_bytes = int(float(self.cfg.get(CONF_MAX_MB, DEFAULT_MAX_MB)) * 1024 * 1024)
@@ -197,17 +205,28 @@ class LinkedBillManager:
                 key = link_key(subject, link)
                 if key in self.seen:
                     return False
-                try:
-                    pdf = await self._download(link, allowed, max_bytes)
-                except Exception as err:  # noqa: BLE001
-                    self.status = "error"
-                    self.errors += 1
-                    _LOGGER.warning(
-                        "Linked Bill Documents download failed (%s): %s",
-                        type(err).__name__,
-                        err,
-                    )
-                    continue
+                pdf = None
+                for attempt in range(2):
+                    try:
+                        pdf = await self._download(link, allowed, max_bytes)
+                        break
+                    except Exception as err:  # noqa: BLE001
+                        status = getattr(err, "status", None)
+                        transient = isinstance(
+                            err, (TimeoutError, asyncio.TimeoutError)
+                        ) or (isinstance(status, int) and status >= 500)
+                        if transient and attempt == 0:
+                            _LOGGER.warning(
+                                "Linked Bill Documents download transient failure, "
+                                "retrying once (%s): %s",
+                                type(err).__name__,
+                                err,
+                            )
+                            continue
+                        self._record_error(
+                            f"download failed ({type(err).__name__}): {err}"
+                        )
+                        break
                 if not pdf:
                     continue
                 try:
@@ -223,18 +242,23 @@ class LinkedBillManager:
                         self._append, settings, payload
                     )
                 except Exception as err:  # noqa: BLE001
-                    self.status = "error"
-                    self.errors += 1
-                    _LOGGER.warning("Linked Bill Documents delivery failed: %s", err)
+                    self._record_error(f"delivery failed: {err}")
                     return False
                 self.seen.add(key)
                 self.delivered += 1
                 self.last_subject = subject
                 self.last_delivery = datetime.now(timezone.utc)
                 self.status = "ok"
+                self.last_error = None
                 await self._save()
                 return True
             return False
+
+    def _record_error(self, message: str) -> None:
+        self.status = "error"
+        self.errors += 1
+        self.last_error = message
+        _LOGGER.warning("Linked Bill Documents %s", message)
 
     async def _download(self, url: str, allowed: list[str], max_bytes: int) -> bytes | None:
         from urllib.parse import quote, urljoin, urlparse
@@ -252,13 +276,18 @@ class LinkedBillManager:
                 if resp.status in (301, 302, 303, 307, 308):
                     location = resp.headers.get("Location")
                     if not location:
-                        return None
+                        raise ValueError("redirect without Location header")
                     current = urljoin(current, location)
                     continue
                 resp.raise_for_status()
-                data = await resp.content.read(max_bytes + 1)
-                if len(data) > max_bytes:
-                    raise ValueError("document too large")
+                chunks = []
+                size = 0
+                async for chunk in resp.content.iter_chunked(65536):
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise ValueError("document too large")
+                    chunks.append(chunk)
+                data = b"".join(chunks)
                 if is_pdf(data):
                     return data
                 ctype = (resp.headers.get("Content-Type") or "").lower()
@@ -271,17 +300,28 @@ class LinkedBillManager:
                         continue
                     # Koine interactive bills are a SPA: the PDF is behind
                     # public-access -> document-info -> media API calls.
-                    backend = "https://backendebp.koinesolutions.it"
+                    backend = KOINE_BACKEND
                     urls = koine_api_urls(current, backend)
-                    if urls and host_allowed(backend, allowed):
+                    if urls:
+                        # The bill page itself is allowlisted; its fixed
+                        # Koine API backend is trusted for this resolver
+                        # even when older configs do not list it yet.
+                        if KOINE_BACKEND_HOST not in allowed:
+                            allowed = [*allowed, KOINE_BACKEND_HOST]
                         access_url, document_url = urls
                         origin = f"https://{urlparse(current).hostname}"
-                        api_headers = {"Origin": origin, "Referer": current}
+                        api_headers = {
+                            "Accept": "application/json, text/plain, */*",
+                            "Origin": origin,
+                            "Referer": current,
+                        }
                         async with session.get(
                             access_url, timeout=60, headers=api_headers
                         ) as access_resp:
                             access_resp.raise_for_status()
-                            token = (await access_resp.json()).get("token")
+                            token = parse_json_object(
+                                await access_resp.read()
+                            ).get("token")
                         if not token:
                             raise ValueError("interactive bill access token missing")
                         auth = {
@@ -293,13 +333,22 @@ class LinkedBillManager:
                             document_url, timeout=60, headers=auth
                         ) as document_resp:
                             document_resp.raise_for_status()
-                            detail = (await document_resp.json()).get("detail")
+                            detail = parse_json_object(
+                                await document_resp.read()
+                            ).get("detail")
                         if not detail:
                             raise ValueError("interactive bill document detail missing")
                         current = f"{backend}/api/media/{quote(str(detail), safe='')}"
-                        headers = auth
+                        headers = {**auth, "Accept": "application/pdf,*/*"}
                         continue
-                return None
+                    raise ValueError(
+                        "no PDF link or supported interactive-bill API found "
+                        f"at {urlparse(current).hostname}{urlparse(current).path}"
+                    )
+                raise ValueError(
+                    "downloaded document is not a PDF "
+                    f"({ctype or 'unknown content type'}, {len(data)} bytes)"
+                )
         raise ValueError("too many redirects")
 
     def _append(self, settings: dict[str, Any], payload: bytes) -> None:

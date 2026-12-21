@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -112,6 +113,24 @@ def normalize_url(url: str, allowed: list[str]) -> str:
         if host_allowed(candidate, allowed):
             return candidate
     return url
+
+
+KOINE_BACKEND = "https://backendebp.koinesolutions.it"
+KOINE_BACKEND_HOST = "backendebp.koinesolutions.it"
+
+
+def parse_json_object(data: bytes | str) -> dict:
+    """Parse a JSON object regardless of the response Content-Type.
+
+    Koine's public-access/document endpoints return JSON without a JSON
+    Content-Type, so aiohttp's ``response.json()`` rejects valid bodies.
+    """
+    if isinstance(data, bytes):
+        data = data.decode("utf-8", "ignore")
+    parsed = json.loads(data)
+    if not isinstance(parsed, dict):
+        raise ValueError("expected a JSON object")
+    return parsed
 
 
 def koine_api_urls(page_url: str, backend: str) -> tuple[str, str] | None:

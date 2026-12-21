@@ -28,4 +28,5 @@ class LinkedBillSensor(SensorEntity):
             "errors": m.errors,
             "last_delivery": m.last_delivery.isoformat() if m.last_delivery else None,
             "last_subject": m.last_subject,
+            "last_error": m.last_error,
         }

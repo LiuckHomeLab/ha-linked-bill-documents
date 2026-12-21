@@ -71,3 +71,17 @@ def test_normalize_and_koine_urls():
     assert urls[0].endswith("/api/public/access?id=abc..")
     assert urls[1].endswith("/api/bollettainterattiva/document/abc..?noTrack=1")
     assert koine_api_urls("https://example.com/page", "https://backend.test") is None
+
+
+def test_parse_json_object_without_content_type():
+    # Koine returns JSON bodies without a JSON Content-Type.
+    assert parse_json_object(b'{"token":"x","detail":"y"}') == {
+        "token": "x",
+        "detail": "y",
+    }
+    try:
+        parse_json_object(b"[]")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-object JSON must be rejected")
