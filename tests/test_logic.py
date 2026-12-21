@@ -56,3 +56,18 @@ def test_pdf_dedup_email():
     assert b"X-Linked-Bill-Documents: 1" in raw and b"application/pdf" in raw
     # No link in the delivered body: it must not retrigger the download.
     assert b"http" not in raw.split(b"application/pdf")[0].lower().split(b"\r\n\r\n", 1)[-1]
+
+
+def test_normalize_and_koine_urls():
+    allowed = parse_hosts("dufercoenergia.com, backendebp.koinesolutions.it")
+    assert normalize_url("http://url.dufercoenergia.com/x", allowed) == (
+        "https://url.dufercoenergia.com/x"
+    )
+    assert normalize_url("http://evil.test/x", allowed) == "http://evil.test/x"
+    urls = koine_api_urls(
+        "https://bollettadigitale.dufercoenergia.com/bollettainterattiva?id=abc..",
+        "https://backendebp.koinesolutions.it",
+    )
+    assert urls[0].endswith("/api/public/access?id=abc..")
+    assert urls[1].endswith("/api/bollettainterattiva/document/abc..?noTrack=1")
+    assert koine_api_urls("https://example.com/page", "https://backend.test") is None

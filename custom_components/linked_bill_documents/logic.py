@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from email.utils import format_datetime
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse, urlunparse
 
 URL_RE = re.compile(r"https?://[^\s<>\"')]+", re.I)
 HREF_RE = re.compile(r"<a\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
@@ -102,3 +102,26 @@ def build_delivery_email(
     )
     msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=filename)
     return msg.as_bytes()
+
+
+def normalize_url(url: str, allowed: list[str]) -> str:
+    """Upgrade an allowlisted HTTP tracking link to HTTPS."""
+    p = urlparse(url)
+    if p.scheme == "http" and p.hostname:
+        candidate = urlunparse(p._replace(scheme="https"))
+        if host_allowed(candidate, allowed):
+            return candidate
+    return url
+
+
+def koine_api_urls(page_url: str, backend: str) -> tuple[str, str] | None:
+    """Public-access and document-info URLs for a Koine interactive bill."""
+    p = urlparse(page_url)
+    crypto_id = (parse_qs(p.query).get("id") or [""])[0]
+    if not p.path.rstrip("/").endswith("/bollettainterattiva") or not crypto_id:
+        return None
+    query = p.query
+    return (
+        f"{backend}/api/public/access?{query}",
+        f"{backend}/api/bollettainterattiva/document/{quote(crypto_id, safe='')}?noTrack=1",
+    )

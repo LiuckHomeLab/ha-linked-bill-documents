@@ -1,5 +1,5 @@
 DOMAIN = "linked_bill_documents"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 PLATFORMS = ["sensor"]
 IMAP_DOMAIN = "imap"
 IMAP_EVENT = "imap_content"

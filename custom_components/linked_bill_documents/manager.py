@@ -40,7 +40,9 @@ from .logic import (
     host_allowed,
     is_pdf,
     link_key,
+    koine_api_urls,
     matches_filters,
+    normalize_url,
     parse_hosts,
     safe_filename,
 )
@@ -182,6 +184,7 @@ class LinkedBillManager:
         ):
             return False
         allowed = parse_hosts(self.cfg.get(CONF_ALLOWED_HOSTS, ""))
+        links = [normalize_url(u, allowed) for u in links]
         links = [u for u in links if host_allowed(u, allowed)]
         needle = (self.cfg.get(CONF_LINK_TEXT) or "").lower()
         if needle:
@@ -197,7 +200,13 @@ class LinkedBillManager:
                 try:
                     pdf = await self._download(link, allowed, max_bytes)
                 except Exception as err:  # noqa: BLE001
-                    _LOGGER.debug("Linked bill download failed: %s", err)
+                    self.status = "error"
+                    self.errors += 1
+                    _LOGGER.warning(
+                        "Linked Bill Documents download failed (%s): %s",
+                        type(err).__name__,
+                        err,
+                    )
                     continue
                 if not pdf:
                     continue
@@ -228,14 +237,18 @@ class LinkedBillManager:
             return False
 
     async def _download(self, url: str, allowed: list[str], max_bytes: int) -> bytes | None:
-        from urllib.parse import urljoin
+        from urllib.parse import quote, urljoin, urlparse
 
         session = async_get_clientsession(self.hass)
-        current = url
-        for _ in range(6):
+        current = normalize_url(url, allowed)
+        headers: dict[str, str] = {}
+        for _ in range(8):
+            current = normalize_url(current, allowed)
             if not host_allowed(current, allowed):
-                raise ValueError(f"host not allowed: {current}")
-            async with session.get(current, allow_redirects=False, timeout=30) as resp:
+                raise ValueError(f"host not allowed: {urlparse(current).hostname}")
+            async with session.get(
+                current, allow_redirects=False, timeout=60, headers=headers
+            ) as resp:
                 if resp.status in (301, 302, 303, 307, 308):
                     location = resp.headers.get("Location")
                     if not location:
@@ -246,15 +259,45 @@ class LinkedBillManager:
                 data = await resp.content.read(max_bytes + 1)
                 if len(data) > max_bytes:
                     raise ValueError("document too large")
-                ctype = (resp.headers.get("Content-Type") or "").lower()
                 if is_pdf(data):
                     return data
+                ctype = (resp.headers.get("Content-Type") or "").lower()
                 if "html" in ctype or b"<html" in data[:200].lower():
                     nxt = find_pdf_link(
                         current, data.decode(resp.charset or "utf-8", "ignore"), allowed
                     )
                     if nxt:
                         current = nxt
+                        continue
+                    # Koine interactive bills are a SPA: the PDF is behind
+                    # public-access -> document-info -> media API calls.
+                    backend = "https://backendebp.koinesolutions.it"
+                    urls = koine_api_urls(current, backend)
+                    if urls and host_allowed(backend, allowed):
+                        access_url, document_url = urls
+                        origin = f"https://{urlparse(current).hostname}"
+                        api_headers = {"Origin": origin, "Referer": current}
+                        async with session.get(
+                            access_url, timeout=60, headers=api_headers
+                        ) as access_resp:
+                            access_resp.raise_for_status()
+                            token = (await access_resp.json()).get("token")
+                        if not token:
+                            raise ValueError("interactive bill access token missing")
+                        auth = {
+                            **api_headers,
+                            "Authorization": f"Bearer {token}",
+                            "FromCrypto": "true",
+                        }
+                        async with session.get(
+                            document_url, timeout=60, headers=auth
+                        ) as document_resp:
+                            document_resp.raise_for_status()
+                            detail = (await document_resp.json()).get("detail")
+                        if not detail:
+                            raise ValueError("interactive bill document detail missing")
+                        current = f"{backend}/api/media/{quote(str(detail), safe='')}"
+                        headers = auth
                         continue
                 return None
         raise ValueError("too many redirects")
