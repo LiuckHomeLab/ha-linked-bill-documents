@@ -1,3 +1,32 @@
-scan_now:
-  name: Scan now
-  description: Check configured mailboxes for linked bill documents now.
+process:
+  name: Process bill link
+  description: >-
+    Download the PDF from a bill link and deliver it to Billy's folder.
+    Use it from an automation, or let the integration react to the native
+    IMAP event by itself.
+  fields:
+    url:
+      name: Bill link
+      description: Link to the interactive bill page or directly to the PDF.
+      example: "https://example.com/bill/123"
+      selector:
+        text:
+          type: url
+    text:
+      name: Email text
+      description: Email body to extract the bill link from, when no link is given.
+      selector:
+        text:
+          multiline: true
+    subject:
+      name: Subject
+      description: Original email subject, kept on the delivered email.
+      example: "Fattura Nr. 123456"
+      selector:
+        text:
+    sender:
+      name: Sender
+      description: Original sender, kept on the delivered email.
+      example: "noreply@example.com"
+      selector:
+        text:

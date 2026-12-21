@@ -1,12 +1,17 @@
 {
   "domain": "linked_bill_documents",
   "name": "Linked Bill Documents",
-  "codeowners": ["@LiuckHomeLab"],
+  "codeowners": [
+    "@LiuckHomeLab"
+  ],
   "config_flow": true,
+  "dependencies": [
+    "imap"
+  ],
   "documentation": "https://github.com/LiuckHomeLab/ha-linked-bill-documents",
   "integration_type": "service",
-  "iot_class": "cloud_polling",
+  "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/LiuckHomeLab/ha-linked-bill-documents/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

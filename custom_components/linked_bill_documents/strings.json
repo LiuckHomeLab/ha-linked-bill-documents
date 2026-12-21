@@ -3,66 +3,56 @@
     "step": {
       "user": {
         "title": "Linked Bill Documents",
-        "description": "Download bill PDFs linked from email and deliver them to Billy by IMAP.",
+        "description": "Mail is detected by Home Assistant's IMAP integration. Here you only pick the account, Billy's delivery folder and the sites PDFs may be downloaded from.",
         "data": {
           "name": "Name",
-          "host": "IMAP server",
-          "port": "Port",
-          "username": "Username",
-          "password": "Password / app password",
-          "ssl": "Use SSL",
-          "source_folder": "Source folder",
+          "imap_entry_id": "IMAP account",
           "target_folder": "Delivery folder for Billy",
           "sender_contains": "Sender contains",
           "subject_contains": "Subject contains",
           "allowed_hosts": "Allowed HTTPS hosts (comma separated)",
           "link_text_contains": "Preferred link contains (optional)",
-          "poll_minutes": "Check every (minutes)",
           "max_mb": "Maximum PDF size (MB)"
         },
         "data_description": {
-          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too.",
+          "imap_entry_id": "Account already configured in Home Assistant's IMAP integration: no password to enter again.",
           "target_folder": "Folder watched by Billy's IMAP source. The PDF is delivered there as a new email attachment.",
-          "source_folder": "Folder containing the original bill email."
+          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too."
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not connect, log in, or open the selected folders."
+      "invalid": "Invalid IMAP account or missing allowed hosts."
     },
     "abort": {
-      "already_configured": "This mailbox rule is already configured."
+      "already_configured": "This rule is already configured.",
+      "no_imap": "Set up Home Assistant's IMAP integration on the bill folder first."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Linked Bill Documents",
+        "description": "Mail is detected by Home Assistant's IMAP integration. Here you only pick the account, Billy's delivery folder and the sites PDFs may be downloaded from.",
         "data": {
           "name": "Name",
-          "host": "IMAP server",
-          "port": "Port",
-          "username": "Username",
-          "password": "Password / app password",
-          "ssl": "Use SSL",
-          "source_folder": "Source folder",
+          "imap_entry_id": "IMAP account",
           "target_folder": "Delivery folder for Billy",
           "sender_contains": "Sender contains",
           "subject_contains": "Subject contains",
           "allowed_hosts": "Allowed HTTPS hosts (comma separated)",
           "link_text_contains": "Preferred link contains (optional)",
-          "poll_minutes": "Check every (minutes)",
           "max_mb": "Maximum PDF size (MB)"
         },
         "data_description": {
-          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too.",
+          "imap_entry_id": "Account already configured in Home Assistant's IMAP integration: no password to enter again.",
           "target_folder": "Folder watched by Billy's IMAP source. The PDF is delivered there as a new email attachment.",
-          "source_folder": "Folder containing the original bill email."
+          "allowed_hosts": "Only these hosts and their subdomains are downloaded. Redirects are checked too."
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not connect, log in, or open the selected folders."
+      "invalid": "Invalid IMAP account or missing allowed hosts."
     }
   }
 }
