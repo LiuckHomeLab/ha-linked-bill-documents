@@ -1,5 +1,7 @@
 # Linked Bill Documents
 
+![Linked Bill Documents](custom_components/linked_bill_documents/brand/logo.png)
+
 ![Linked Bill Documents](docs/example.png)
 
 Home Assistant integration for bills whose email contains only a link to an
