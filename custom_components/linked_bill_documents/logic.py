@@ -87,6 +87,28 @@ def safe_filename(subject: str) -> str:
     return f"{m.group(1) if m else 'bill'}.pdf"
 
 
+DELIVERY_MARKER = "Bill document downloaded by Linked Bill Documents"
+DELIVERY_HEADER = "x-linked-bill-documents"
+
+
+def is_own_delivery(text: str = "", headers=None) -> bool:
+    """True for a copy we delivered: it must never retrigger processing.
+
+    The delivered copy keeps the original sender/subject, so it matches
+    the filters again; without this guard it ends in a spurious
+    "no allowlisted bill link" error (Duferco, 01/01/2027). The header
+    is checked when the IMAP event/fetch exposes headers; the body
+    marker is always present in the event text.
+    """
+    if DELIVERY_MARKER.lower() in (text or "").lower():
+        return True
+    if isinstance(headers, dict):
+        return any(str(k).lower() == DELIVERY_HEADER for k in headers)
+    if isinstance(headers, str):
+        return DELIVERY_HEADER in headers.lower()
+    return False
+
+
 def build_delivery_email(
     *, sender: str, recipient: str, subject: str, pdf: bytes, filename: str
 ) -> bytes:
@@ -98,8 +120,7 @@ def build_delivery_email(
     msg["Date"] = format_datetime(datetime.now(timezone.utc))
     msg["X-Linked-Bill-Documents"] = "1"
     msg.set_content(
-        "Bill document downloaded by Linked Bill Documents from the link "
-        "in the original email. PDF attached."
+        DELIVERY_MARKER + " from the link in the original email. PDF attached."
     )
     msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=filename)
     return msg.as_bytes()

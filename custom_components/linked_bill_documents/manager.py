@@ -38,6 +38,7 @@ from .logic import (
     build_delivery_email,
     find_pdf_link,
     host_allowed,
+    is_own_delivery,
     is_pdf,
     KOINE_BACKEND,
     KOINE_BACKEND_HOST,
@@ -103,6 +104,10 @@ class LinkedBillManager:
         # initial=False means a message was removed, not a new bill.
         if data.get("initial") is False:
             return
+        if is_own_delivery(
+            str(data.get("text", "") or ""), data.get("headers")
+        ):
+            return
         if not matches_filters(
             str(data.get("sender", "")),
             str(data.get("subject", "")),
@@ -124,6 +129,10 @@ class LinkedBillManager:
         uid = data.get("uid")
         if not links and uid is not None:
             fetched = await self._async_fetch(uid)
+            if fetched and is_own_delivery(
+                str(fetched.get("text") or ""), fetched.get("headers")
+            ):
+                return
             if fetched:
                 sender = str(fetched.get("sender") or sender)
                 subject = str(fetched.get("subject") or subject)
