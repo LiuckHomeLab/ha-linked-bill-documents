@@ -73,6 +73,26 @@ def test_normalize_and_koine_urls():
     assert koine_api_urls("https://example.com/page", "https://backend.test") is None
 
 
+def test_allowed_links_upgrades_http_tracking_links():
+    # Regression 01/01/2027: the real Duferco mail carries an HTTP
+    # tracking link; filtering before the HTTPS upgrade dropped it and
+    # the first real delivery failed with "no allowlisted bill link".
+    allowed = parse_hosts("dufercoenergia.com, mailing-lists.it")
+    html = (
+        '<a href="http://url4377.dufercoenergia.com/ls/click?upn=abc">'
+        "Clicca qui</a>"
+        '<a href="http://evil.test/x">x</a>'
+    )
+    assert allowed_links("", html, allowed) == [
+        "https://url4377.dufercoenergia.com/ls/click?upn=abc"
+    ]
+    assert allowed_links(
+        "bolletta http://url4377.dufercoenergia.com/ls/click?upn=abc fine",
+        "",
+        allowed,
+    ) == ["https://url4377.dufercoenergia.com/ls/click?upn=abc"]
+
+
 def test_parse_json_object_without_content_type():
     # Koine returns JSON bodies without a JSON Content-Type.
     assert parse_json_object(b'{"token":"x","detail":"y"}') == {

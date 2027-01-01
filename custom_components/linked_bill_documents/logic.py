@@ -115,6 +115,20 @@ def normalize_url(url: str, allowed: list[str]) -> str:
     return url
 
 
+def allowed_links(text: str, html_body: str, allowed: list[str]) -> list[str]:
+    """Extract links, upgrading allowlisted HTTP tracking links first.
+
+    Filtering before the upgrade drops real bill links: Duferco sends
+    http://urlNNNN.dufercoenergia.com/... tracking links, and
+    host_allowed() only accepts HTTPS.
+    """
+    return [
+        url
+        for url in (normalize_url(u, allowed) for u in extract_links(text, html_body))
+        if host_allowed(url, allowed)
+    ]
+
+
 KOINE_BACKEND = "https://backendebp.koinesolutions.it"
 KOINE_BACKEND_HOST = "backendebp.koinesolutions.it"
 

@@ -34,8 +34,8 @@ from .const import (
     IMAP_DOMAIN,
 )
 from .logic import (
+    allowed_links,
     build_delivery_email,
-    extract_links,
     find_pdf_link,
     host_allowed,
     is_pdf,
@@ -118,7 +118,9 @@ class LinkedBillManager:
         text = str(data.get("text", "") or "")
         html_body = ""
         allowed = parse_hosts(self.cfg.get(CONF_ALLOWED_HOSTS, ""))
-        links = [u for u in extract_links(text) if host_allowed(u, allowed)]
+        # Normalize before filtering: bill tracking links arrive as HTTP
+        # and host_allowed() only accepts HTTPS (Duferco, 01/01/2027).
+        links = allowed_links(text, "", allowed)
         uid = data.get("uid")
         if not links and uid is not None:
             fetched = await self._async_fetch(uid)
@@ -126,12 +128,10 @@ class LinkedBillManager:
                 sender = str(fetched.get("sender") or sender)
                 subject = str(fetched.get("subject") or subject)
                 text = str(fetched.get("text") or "")
-                links = [u for u in extract_links(text) if host_allowed(u, allowed)]
+                links = allowed_links(text, "", allowed)
                 if not links:
                     html_body = await self._async_fetch_html(uid, fetched.get("parts") or {})
-                    links = [
-                        u for u in extract_links("", html_body) if host_allowed(u, allowed)
-                    ]
+                    links = allowed_links("", html_body, allowed)
         await self.async_process(sender=sender, subject=subject, links=links)
 
     async def _async_fetch(self, uid: Any) -> dict[str, Any] | None:
